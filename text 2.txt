@@ -1,0 +1,96 @@
+let transactions = JSON.parse(
+  localStorage.getItem("trunorthTransactions") || "[]"
+);
+
+const money = amount =>
+  "$" + amount.toFixed(2);
+
+function saveTransactions() {
+  localStorage.setItem(
+    "trunorthTransactions",
+    JSON.stringify(transactions)
+  );
+}
+
+function updateDashboard() {
+  const income = transactions
+    .filter(t => t.type === "income")
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const expenses = transactions
+    .filter(t => t.type === "expense")
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  document.getElementById("income").textContent =
+    money(income);
+
+  document.getElementById("expenses").textContent =
+    money(expenses);
+
+  document.getElementById("totalBalance").textContent =
+    money(income - expenses);
+
+  const list = document.getElementById("transactions");
+
+  if (transactions.length === 0) {
+    list.innerHTML =
+      '<p class="empty">Your transactions will appear here.</p>';
+    return;
+  }
+
+  list.innerHTML = transactions
+    .slice()
+    .reverse()
+    .map(t => `
+      <div class="transaction">
+        <span>${escapeHTML(t.description)}</span>
+        <strong class="${t.type}">
+          ${t.type === "income" ? "+" : "-"}${money(t.amount)}
+        </strong>
+      </div>
+    `)
+    .join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+document
+  .getElementById("transactionForm")
+  .addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const description =
+      document.getElementById("description").value.trim();
+
+    const amount =
+      Number(document.getElementById("amount").value);
+
+    const type =
+      document.getElementById("type").value;
+
+    if (!description || !Number.isFinite(amount) || amount <= 0) {
+      alert("Enter a description and a valid amount.");
+      return;
+    }
+
+    transactions.push({
+      description,
+      amount,
+      type,
+      date: new Date().toISOString()
+    });
+
+    saveTransactions();
+    updateDashboard();
+    this.reset();
+  });
+
+updateDashboard();
